@@ -1,0 +1,44 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "dx5BgcOfSDgEjm7GUq1xm"
+uri = "file://artifacts/agntix-site/src/assets/team-1.png"
+type = "image"
+title = "Female team member professional headshot"
+
+[[generated]]
+id = "tm84xvjNQuMc6LdKodh0S"
+uri = "file://artifacts/agntix-site/src/assets/team-2.png"
+type = "image"
+title = "Male team member professional headshot"
+
+[[generated]]
+id = "9DMZNRjdskTiOov27HKKp"
+uri = "file://artifacts/agntix-site/src/assets/team-3.png"
+type = "image"
+title = "Female team member professional headshot"
+
+[[generated]]
+id = "J3o8i_riwmIa6YCkxw7MR"
+uri = "file://artifacts/agntix-site/src/assets/team-4.png"
+type = "image"
+title = "Male team member professional headshot"
+
+[[generated]]
+id = "8vZeyekDjA_C8NkVcZLaO"
+uri = "file://artifacts/agntix-site/src/assets/portfolio-1.png"
+type = "image"
+title = "Creative agency portfolio thumbnail 1"
+
+[[generated]]
+id = "tYpy7XpZo5umL7WzWLinL"
+uri = "file://artifacts/agntix-site/src/assets/portfolio-2.png"
+type = "image"
+title = "Creative agency portfolio thumbnail 2"
+
+[[generated]]
+id = "NLvwJJTgUzncqzvNgCcjQ"
+uri = "file://artifacts/agntix-site/src/assets/portfolio-3.png"
+type = "image"
+title = "Creative agency portfolio thumbnail 3"
