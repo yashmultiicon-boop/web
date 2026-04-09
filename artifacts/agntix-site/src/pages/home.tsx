@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, Suspense, lazy } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion';
 import {
@@ -6,6 +6,8 @@ import {
   Twitter, Instagram, Facebook, MoveRight,
   TrendingUp, Globe, Layers, Zap, BarChart2, Users
 } from 'lucide-react';
+
+import { HeroScene, ServicesScene, GlobeScene } from '../components/ThreeScene';
 
 import heroImg from "@assets/image_1775721856278.png";
 import aboutImg from "@assets/image_1775721945508.png";
@@ -259,26 +261,21 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right Panel — Image */}
-          <div className="relative hidden md:block bg-muted overflow-hidden">
-            <motion.div style={{ y: heroImageY }} className="absolute inset-0 scale-110">
-              <img
-                src={heroImg}
-                alt="World-class digital media agency professional"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-l from-transparent via-transparent to-background/20" />
-            </motion.div>
+          {/* Right Panel — 3D Scene */}
+          <div className="relative hidden md:block bg-[#0a0a0a] overflow-hidden">
+            <Suspense fallback={<div className="w-full h-full bg-[#0a0a0a]" />}>
+              <HeroScene />
+            </Suspense>
 
             {/* Floating card */}
             <motion.div
               initial={{ opacity: 0, scale: 0.85, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute bottom-10 left-10 bg-background/90 backdrop-blur-xl border border-border/60 rounded-2xl p-6 max-w-[200px] shadow-2xl"
+              className="absolute bottom-10 left-10 bg-[#0a0a0a]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-6 max-w-[200px] shadow-2xl"
             >
               <div className="text-xs font-bold tracking-widest uppercase text-primary mb-2">Say Hi!</div>
-              <p className="text-base font-heading font-bold leading-snug">World-class digital media agency.</p>
-              <button className="mt-3 w-7 h-7 bg-foreground text-background rounded-full flex items-center justify-center hover:bg-primary hover:text-foreground transition-colors">
+              <p className="text-base font-heading font-bold leading-snug text-white">World-class digital media agency.</p>
+              <button className="mt-3 w-7 h-7 bg-primary text-foreground rounded-full flex items-center justify-center hover:scale-110 transition-transform">
                 <ArrowUpRight size={14} />
               </button>
             </motion.div>
@@ -287,13 +284,16 @@ export default function Home() {
             <motion.div
               initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 1.1 }}
-              className="absolute top-16 right-8 bg-background/90 backdrop-blur-xl border border-border/60 rounded-2xl px-4 py-3 shadow-xl"
+              className="absolute top-16 right-8 bg-[#0a0a0a]/90 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-xl"
             >
               <div className="flex items-center gap-1 mb-1">
                 {[1,2,3,4,5].map(s => <span key={s} className="text-primary text-sm">★</span>)}
               </div>
-              <div className="text-xs font-semibold">4.9/5 Rating</div>
+              <div className="text-xs font-semibold text-white">4.9/5 Rating</div>
             </motion.div>
+
+            {/* Gradient bleed into left panel */}
+            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-background/30 to-transparent pointer-events-none" />
           </div>
 
           {/* Mobile hero image strip */}
@@ -381,8 +381,14 @@ export default function Home() {
 
         {/* ═══════════════════════ SERVICES ═══════════════════════ */}
         <section id="services" className="bg-[#0e0e0e] text-white py-28 relative overflow-hidden">
-          {/* Ambient glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/8 rounded-full blur-[120px] pointer-events-none" />
+          {/* 3D floating shapes background */}
+          <div className="absolute inset-0 pointer-events-none opacity-60">
+            <Suspense fallback={null}>
+              <ServicesScene />
+            </Suspense>
+          </div>
+          {/* Vignette */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#0e0e0e_80%)] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-6 relative z-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-20">
@@ -494,22 +500,36 @@ export default function Home() {
         </section>
 
         {/* ═══════════════════════ STATS STRIP ═══════════════════════ */}
-        <div className="bg-primary py-16">
-          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-foreground/20">
-            {[
-              { val: 95, suffix: '%', label: 'Client Satisfaction' },
-              { val: 125, suffix: '+', label: 'Projects Completed' },
-              { val: 24, suffix: '+', label: 'Countries Served' },
-              { val: 10, suffix: 'Y', label: 'Years of Experience' },
-            ].map((s, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
-                <div className="text-5xl md:text-6xl font-heading font-bold tracking-tight mb-2">
-                  <AnimatedNumber value={s.val} suffix={s.suffix} />
-                </div>
-                <p className="text-[11px] font-bold tracking-widest uppercase text-foreground/70">{s.label}</p>
-              </motion.div>
-            ))}
+        <div className="bg-[#0a0a0a] py-20 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center gap-12">
+            {/* Globe */}
+            <div className="w-56 h-56 shrink-0 relative">
+              <Suspense fallback={null}>
+                <GlobeScene />
+              </Suspense>
+              <div className="absolute inset-0 rounded-full border border-primary/20 pointer-events-none" />
+            </div>
+
+            {/* Stats grid */}
+            <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+              {[
+                { val: 95, suffix: '%', label: 'Client Satisfaction' },
+                { val: 125, suffix: '+', label: 'Projects Completed' },
+                { val: 24, suffix: '+', label: 'Countries Served' },
+                { val: 10, suffix: 'Y', label: 'Years of Experience' },
+              ].map((s, i) => (
+                <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                  <div className="text-5xl md:text-6xl font-heading font-bold tracking-tight mb-2 text-primary">
+                    <AnimatedNumber value={s.val} suffix={s.suffix} />
+                  </div>
+                  <p className="text-[11px] font-bold tracking-widest uppercase text-white/50">{s.label}</p>
+                </motion.div>
+              ))}
+            </div>
           </div>
+
+          {/* Background grid lines */}
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{backgroundImage: 'linear-gradient(#c1ff72 1px, transparent 1px), linear-gradient(90deg, #c1ff72 1px, transparent 1px)', backgroundSize: '60px 60px'}} />
         </div>
 
         {/* ═══════════════════════ TEAM ═══════════════════════ */}
