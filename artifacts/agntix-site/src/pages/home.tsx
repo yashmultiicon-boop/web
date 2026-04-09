@@ -1,16 +1,15 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronRight, Menu, Star, X, Linkedin } from 'lucide-react';
-import { SiFacebook, SiX, SiInstagram } from 'react-icons/si';
+import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion';
+import {
+  ArrowRight, ArrowUpRight, Menu, X, Linkedin, Mail,
+  Twitter, Instagram, Facebook, MoveRight,
+  TrendingUp, Globe, Layers, Zap, BarChart2, Users
+} from 'lucide-react';
 
 import heroImg from "@assets/image_1775721856278.png";
-import blogImg1 from "@assets/image_1775721860794.png";
-import footerImg from "@assets/image_1775721863047.png";
-import teamImg from "@assets/image_1775721939297.png";
-import caseStudiesImg from "@assets/image_1775721940384.png";
-import servicesImg from "@assets/image_1775721941950.png";
 import aboutImg from "@assets/image_1775721945508.png";
+import blogImg1 from "@assets/image_1775721860794.png";
 
 import team1 from "@/assets/team-1.png";
 import team2 from "@/assets/team-2.png";
@@ -20,404 +19,703 @@ import portfolio1 from "@/assets/portfolio-1.png";
 import portfolio2 from "@/assets/portfolio-2.png";
 import portfolio3 from "@/assets/portfolio-3.png";
 
-import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Input } from "@/components/ui/input";
+/* ─── tiny helpers ─── */
+const scrollTo = (id: string) => {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
+
+/* ─── fade-up animation preset ─── */
+const fadeUp = {
+  hidden: { opacity: 0, y: 32 },
+  visible: (i = 0) => ({
+    opacity: 1, y: 0,
+    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: i * 0.08 }
+  })
+};
+
+/* ─── Section heading component ─── */
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase text-foreground/50 mb-5">
+      <span className="w-6 h-px bg-primary block" />
+      {children}
+    </span>
+  );
+}
+
+/* ─── Animated counter ─── */
+function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(ref, { once: true });
+  const [count, setCount] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!isInView) return;
+    let start = 0;
+    const duration = 1800;
+    const step = Math.ceil(value / (duration / 16));
+    const timer = setInterval(() => {
+      start = Math.min(start + step, value);
+      setCount(start);
+      if (start >= value) clearInterval(timer);
+    }, 16);
+    return () => clearInterval(timer);
+  }, [isInView, value]);
+
+  return <span ref={ref}>{count}{suffix}</span>;
+}
 
 export default function Home() {
   const [isScrolled, setIsScrolled] = React.useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  
-  const { scrollYProgress } = useScroll();
-  const yHero = useTransform(scrollYProgress, [0, 1], [0, 300]);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [activeService, setActiveService] = React.useState<number | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const heroImageY = useTransform(scrollYProgress, [0, 1], ['0%', '20%']);
 
   React.useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const fn = () => setIsScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', fn, { passive: true });
+    return () => window.removeEventListener('scroll', fn);
   }, []);
 
-  const scrollTo = (id: string) => {
-    setMobileMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
+  const services = [
+    { icon: TrendingUp, no: '01', title: 'SEO & Performance Marketing', desc: 'Data-driven strategies that put you in front of your ideal audience at exactly the right moment.' },
+    { icon: Layers, no: '02', title: 'Brand Identity & Design', desc: 'From logo to full visual system — we build brands that are unmistakable and built to last.' },
+    { icon: Globe, no: '03', title: 'Web Design & UI/UX', desc: 'Beautiful, high-converting digital interfaces grounded in user research and interaction design.' },
+    { icon: Zap, no: '04', title: 'Content & Social Media', desc: 'Scroll-stopping content that builds communities, drives engagement, and tells your story.' },
+    { icon: BarChart2, no: '05', title: 'Analytics & Growth', desc: "Deep insights and smart attribution so you know exactly what's working — and double down on it." },
+    { icon: Users, no: '06', title: 'Email & Automation', desc: 'Precision campaigns and automated sequences that nurture, convert, and retain at scale.' },
+  ];
+
+  const works = [
+    { img: portfolio1, cat: 'Brand Identity', title: 'Lumina — Rebranding a luxury e-commerce experience' },
+    { img: portfolio2, cat: 'UI/UX Design', title: 'FitPulse — Designing the future of fitness tracking' },
+    { img: portfolio3, cat: 'Digital Marketing', title: 'Nexus — 300% growth in 90 days via paid media' },
+  ];
+
+  const team = [
+    { img: team1, name: 'Sarah Jenkins', role: 'Creative Director' },
+    { img: team2, name: 'Marcus Chen', role: 'Lead Developer' },
+    { img: team3, name: 'Elena Rodriguez', role: 'UI/UX Designer' },
+    { img: team4, name: 'David Kim', role: 'Growth Strategist' },
+  ];
+
+  const posts = [
+    { img: blogImg1, cat: 'Design', date: 'Dec 10, 2024', title: 'Simplicity is processing the obvious and adding meaningful.', author: 'Sarah Jenkins' },
+    { cat: 'Marketing', date: 'Nov 28, 2024', title: 'Design can speak the language of art and force of commerce.', author: 'Marcus Chen' },
+    { cat: 'Business', date: 'Nov 14, 2024', title: 'Simplicity is removing the excess and focusing on what truly matters.', author: 'Elena Rodriguez' },
+  ];
 
   const schema = {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Agntix",
     "url": "https://agntix.vercel.app",
-    "logo": "https://agntix.vercel.app/logo.png",
-    "description": "World-class creative digital marketing agency.",
-    "sameAs": [
-      "https://facebook.com/agntix",
-      "https://twitter.com/agntix",
-      "https://linkedin.com/company/agntix",
-      "https://instagram.com/agntix"
-    ]
+    "description": "World-class digital marketing agency specializing in SEO, branding, web design, and content creation.",
+    "sameAs": ["https://facebook.com/agntix","https://twitter.com/agntix","https://linkedin.com/company/agntix","https://instagram.com/agntix"]
   };
 
   return (
-    <div className="bg-background min-h-screen text-foreground font-sans overflow-x-hidden">
+    <div className="bg-background text-foreground overflow-x-hidden">
       <Helmet>
-        <title>Agntix | World-Class Digital Marketing Agency</title>
-        <meta name="description" content="Agntix is a premium digital marketing agency specializing in SEO, Branding, Web Design, and Content Creation." />
+        <title>Agntix — World-Class Digital Marketing Agency</title>
+        <meta name="description" content="Agntix is a premium digital marketing agency specializing in SEO, branding, web design, and content creation. 95% client satisfaction, 125+ projects worldwide." />
         <link rel="canonical" href="https://agntix.vercel.app/" />
-        <meta property="og:title" content="Agntix | World-Class Digital Marketing Agency" />
-        <meta property="og:description" content="Premium digital marketing, branding, and web design for modern forward-thinking businesses." />
+        <meta property="og:title" content="Agntix — World-Class Digital Marketing Agency" />
+        <meta property="og:description" content="Premium digital marketing, branding, and web design for modern brands." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://agntix.vercel.app/" />
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json">{JSON.stringify(schema)}</script>
       </Helmet>
 
-      {/* HEADER */}
-      <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-background/90 backdrop-blur-md border-b border-border py-4' : 'bg-transparent py-6'}`}>
-        <div className="container mx-auto px-6 flex items-center justify-between">
-          <button onClick={() => scrollTo('hero')} className="text-2xl font-display font-bold tracking-tighter" data-testid="nav-logo">
-            Agntix<span className="text-primary">.</span>
+      {/* ═══════════════════════ NAV ═══════════════════════ */}
+      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${isScrolled ? 'bg-background/80 backdrop-blur-xl border-b border-border/60 py-3' : 'bg-transparent py-6'}`}>
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+          <button onClick={() => scrollTo('hero')} data-testid="nav-logo" className="flex items-center gap-1.5">
+            <span className="text-xl font-heading font-bold tracking-tight">Agntix</span>
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           </button>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-            <button onClick={() => scrollTo('services')} className="hover:text-primary transition-colors" data-testid="nav-services">Services</button>
-            <button onClick={() => scrollTo('work')} className="hover:text-primary transition-colors" data-testid="nav-work">Work</button>
-            <button onClick={() => scrollTo('about')} className="hover:text-primary transition-colors" data-testid="nav-about">About</button>
-            <button onClick={() => scrollTo('team')} className="hover:text-primary transition-colors" data-testid="nav-team">Team</button>
-            <Button onClick={() => scrollTo('contact')} className="bg-foreground text-background hover:bg-primary hover:text-foreground rounded-none px-6 py-6" data-testid="nav-cta">
-              Let's Talk
-            </Button>
+          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+            {[['Services', 'services'], ['Work', 'work'], ['About', 'about'], ['Team', 'team'], ['Blog', 'blog']].map(([label, id]) => (
+              <button
+                key={id}
+                onClick={() => scrollTo(id)}
+                data-testid={`nav-${id}`}
+                className="px-4 py-2 text-sm font-medium text-foreground/70 hover:text-foreground rounded-full hover:bg-foreground/6 transition-all duration-200"
+              >
+                {label}
+              </button>
+            ))}
           </nav>
 
-          <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} data-testid="btn-mobile-menu">
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          <div className="hidden md:flex items-center gap-3">
+            <button
+              onClick={() => scrollTo('contact')}
+              data-testid="nav-cta"
+              className="group flex items-center gap-2 bg-foreground text-background px-5 py-2.5 text-sm font-semibold rounded-full hover:bg-primary hover:text-foreground transition-all duration-300"
+            >
+              Let's Talk
+              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+          </div>
+
+          <button className="md:hidden p-2" onClick={() => setMobileOpen(!mobileOpen)} data-testid="btn-mobile-menu" aria-label="Toggle menu">
+            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
 
-        {/* Mobile menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 w-full bg-background border-b border-border p-6 flex flex-col gap-4">
-            <button onClick={() => scrollTo('services')} className="text-left text-lg font-medium">Services</button>
-            <button onClick={() => scrollTo('work')} className="text-left text-lg font-medium">Work</button>
-            <button onClick={() => scrollTo('about')} className="text-left text-lg font-medium">About</button>
-            <button onClick={() => scrollTo('team')} className="text-left text-lg font-medium">Team</button>
-            <Button onClick={() => scrollTo('contact')} className="w-full mt-4 bg-primary text-foreground rounded-none">Let's Talk</Button>
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+              className="md:hidden bg-background/95 backdrop-blur-xl border-b border-border overflow-hidden"
+            >
+              <div className="px-6 py-6 flex flex-col gap-2">
+                {[['Services', 'services'], ['Work', 'work'], ['About', 'about'], ['Team', 'team'], ['Blog', 'blog'], ['Contact', 'contact']].map(([label, id]) => (
+                  <button key={id} onClick={() => { scrollTo(id); setMobileOpen(false); }} className="text-left py-3 text-lg font-medium border-b border-border/40 last:border-0">
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main>
-        {/* HERO */}
-        <section id="hero" className="pt-32 pb-20 md:pt-40 md:pb-32 container mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 text-foreground text-sm font-medium mb-6">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              Best-in-class Digital Agency
+        {/* ═══════════════════════ HERO ═══════════════════════ */}
+        <section id="hero" ref={heroRef} className="relative min-h-screen grid md:grid-cols-2 overflow-hidden">
+          {/* Left Panel */}
+          <div className="relative flex flex-col justify-between pt-32 pb-16 px-8 md:px-14 lg:px-20 bg-background z-10">
+            {/* Vertical side label */}
+            <div className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 -rotate-90 items-center gap-3 text-[10px] tracking-[0.25em] font-bold text-foreground/40 uppercase">
+              <span className="w-8 h-px bg-border" />
+              Follow Us
             </div>
-            <h1 className="text-5xl md:text-7xl font-display font-bold leading-[1.1] mb-6">
-              We create <span className="text-primary italic font-serif pr-2">digital</span> experiences that matter.
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground mb-8">
-              Transforming bold ideas into world-class brands. We specialize in digital marketing, branding, and high-performance web design.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Button size="lg" className="bg-primary text-foreground hover:bg-primary/90 rounded-none text-lg px-8 h-14" onClick={() => scrollTo('work')} data-testid="btn-hero-work">
-                View Our Work <ArrowRight className="ml-2 w-5 h-5" />
-              </Button>
-              <div className="flex items-center gap-4">
-                <div className="flex -space-x-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 border-2 border-background overflow-hidden"><img src={team1} alt="User" className="w-full h-full object-cover" /></div>
-                  <div className="w-10 h-10 rounded-full bg-gray-300 border-2 border-background overflow-hidden"><img src={team2} alt="User" className="w-full h-full object-cover" /></div>
-                  <div className="w-10 h-10 rounded-full bg-gray-400 border-2 border-background flex items-center justify-center text-xs font-bold">+1k</div>
-                </div>
-                <div>
-                  <div className="flex text-primary">
-                    <Star className="w-4 h-4 fill-current" /><Star className="w-4 h-4 fill-current" /><Star className="w-4 h-4 fill-current" /><Star className="w-4 h-4 fill-current" /><Star className="w-4 h-4 fill-current" />
-                  </div>
-                  <span className="text-sm font-medium">4.9/5 Average Rating</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.2 }} className="relative h-[500px] md:h-[700px] w-full">
-            <div className="absolute inset-0 bg-primary/10 -rotate-3 rounded-none border border-border"></div>
-            <img src={heroImg} alt="Creative Director" className="absolute inset-0 w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700 rounded-none" style={{ y: yHero }} />
-          </motion.div>
-        </section>
-
-        {/* MARQUEE */}
-        <section className="bg-foreground text-background py-10 border-y border-border/20 overflow-hidden">
-          <div className="marquee-container">
-            <div className="marquee-content flex gap-12 items-center text-3xl md:text-5xl font-display font-bold uppercase tracking-wider">
-              {['SEO Marketing', 'Web Design', 'Branding', 'Content Creation', 'Social Media', 'UI/UX Design', 'Development', 'Email Marketing', 'SEO Marketing', 'Web Design', 'Branding', 'Content Creation', 'Social Media', 'UI/UX Design', 'Development', 'Email Marketing'].map((text, i) => (
-                <div key={i} className="flex items-center gap-12">
-                  <span className={i % 2 !== 0 ? "text-primary" : "text-background"}>{text}</span>
-                  <Star className="w-8 h-8 text-primary" />
-                </div>
+            {/* Social sidebar */}
+            <div className="hidden md:flex absolute left-4 bottom-24 flex-col items-center gap-5">
+              {[Facebook, Twitter, Instagram].map((Icon, i) => (
+                <a key={i} href="#" className="text-foreground/40 hover:text-primary transition-colors">
+                  <Icon size={16} />
+                </a>
               ))}
             </div>
+
+            <motion.div initial="hidden" animate="visible" className="max-w-xl">
+              <motion.div variants={fadeUp} custom={0} className="flex items-center gap-2 mb-8">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.15em] uppercase bg-primary/15 text-foreground border border-primary/30 rounded-full px-3.5 py-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  Best Marketing Agency
+                </span>
+              </motion.div>
+
+              <motion.h1 variants={fadeUp} custom={1} className="text-[clamp(3rem,6vw,6.5rem)] font-heading font-bold leading-[0.95] tracking-tight mb-8">
+                Digital<br />
+                <span className="italic text-foreground/40">marketing</span><br />
+                agency
+              </motion.h1>
+
+              <motion.p variants={fadeUp} custom={2} className="text-base md:text-lg text-foreground/60 leading-relaxed mb-10 max-w-sm">
+                We build brands that move people. Strategy, design, and performance marketing — all under one roof.
+              </motion.p>
+
+              <motion.div variants={fadeUp} custom={3} className="flex flex-wrap items-center gap-4">
+                <button
+                  onClick={() => scrollTo('work')}
+                  data-testid="btn-hero-work"
+                  className="group flex items-center gap-2.5 bg-foreground text-background px-7 py-4 text-sm font-bold rounded-full hover:bg-primary hover:text-foreground transition-all duration-300"
+                >
+                  Get in Touch
+                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+                <button onClick={() => scrollTo('work')} className="text-sm font-semibold text-foreground/60 hover:text-foreground underline underline-offset-4 transition-colors">
+                  View Projects
+                </button>
+              </motion.div>
+            </motion.div>
+
+            {/* Stats row */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.5 }} className="grid grid-cols-2 gap-6 mt-auto pt-10">
+              {[
+                { value: '98%', label: 'Clients Satisfied and Repeating' },
+                { value: '125+', label: 'Projects Completed in 24 Countries' },
+              ].map((s, i) => (
+                <div key={i}>
+                  <div className="text-4xl md:text-5xl font-heading font-bold tracking-tight mb-1">{s.value}</div>
+                  <p className="text-sm text-foreground/50 leading-snug">{s.label}</p>
+                </div>
+              ))}
+            </motion.div>
+
+            {/* Vertical award label */}
+            <div className="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-full">
+              <div className="rotate-90 origin-left text-[9px] tracking-[0.3em] font-bold text-foreground/30 uppercase whitespace-nowrap ml-5">
+                Award Winning Agency
+              </div>
+            </div>
+          </div>
+
+          {/* Right Panel — Image */}
+          <div className="relative hidden md:block bg-muted overflow-hidden">
+            <motion.div style={{ y: heroImageY }} className="absolute inset-0 scale-110">
+              <img
+                src={heroImg}
+                alt="World-class digital media agency professional"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-l from-transparent via-transparent to-background/20" />
+            </motion.div>
+
+            {/* Floating card */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.85, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute bottom-10 left-10 bg-background/90 backdrop-blur-xl border border-border/60 rounded-2xl p-6 max-w-[200px] shadow-2xl"
+            >
+              <div className="text-xs font-bold tracking-widest uppercase text-primary mb-2">Say Hi!</div>
+              <p className="text-base font-heading font-bold leading-snug">World-class digital media agency.</p>
+              <button className="mt-3 w-7 h-7 bg-foreground text-background rounded-full flex items-center justify-center hover:bg-primary hover:text-foreground transition-colors">
+                <ArrowUpRight size={14} />
+              </button>
+            </motion.div>
+
+            {/* Rating badge */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 1.1 }}
+              className="absolute top-16 right-8 bg-background/90 backdrop-blur-xl border border-border/60 rounded-2xl px-4 py-3 shadow-xl"
+            >
+              <div className="flex items-center gap-1 mb-1">
+                {[1,2,3,4,5].map(s => <span key={s} className="text-primary text-sm">★</span>)}
+              </div>
+              <div className="text-xs font-semibold">4.9/5 Rating</div>
+            </motion.div>
+          </div>
+
+          {/* Mobile hero image strip */}
+          <div className="md:hidden relative h-72 overflow-hidden">
+            <img src={heroImg} alt="Agency" className="w-full h-full object-cover object-top" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
           </div>
         </section>
 
-        {/* ABOUT / PROCESS */}
-        <section id="about" className="py-24 container mx-auto px-6">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <div className="relative">
-              <img src={aboutImg} alt="Our Creative Process" className="w-full h-auto object-cover grayscale" loading="lazy" />
-              <div className="absolute -bottom-8 -right-8 bg-primary text-foreground p-8 max-w-xs shadow-2xl">
-                <h3 className="font-display text-4xl font-bold mb-2">125+</h3>
-                <p className="text-sm font-medium uppercase tracking-widest">Projects Completed Worldwide</p>
+        {/* ═══════════════════════ MARQUEE ═══════════════════════ */}
+        <div className="bg-[#0e0e0e] py-7 overflow-hidden border-y border-white/5">
+          <div className="marquee-track">
+            {Array(3).fill(['Product Marketing', 'SEO Strategy', 'Brand Identity', 'Web Design', 'Research Marketing', 'Website Marketing', 'Lifetime Growth', 'UI/UX Design', 'Email Campaigns', 'Social Media']).flat().map((t, i) => (
+              <span key={i} className="flex items-center gap-5 shrink-0 pr-5">
+                <span className={`text-sm font-bold tracking-widest uppercase ${i % 3 === 1 ? 'text-primary' : 'text-white/70'}`}>{t}</span>
+                <span className="text-primary/50">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* ═══════════════════════ ABOUT ═══════════════════════ */}
+        <section id="about" className="py-28 max-w-7xl mx-auto px-6">
+          <div className="grid md:grid-cols-2 gap-16 lg:gap-28 items-center">
+            {/* Image side */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }} transition={{ duration: 0.7 }}
+              className="relative"
+            >
+              <div className="relative overflow-hidden rounded-2xl aspect-[4/5]">
+                <img src={aboutImg} alt="Social marketing and advertising" className="w-full h-full object-cover" loading="lazy" />
+                <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 to-transparent" />
               </div>
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-primary tracking-widest uppercase mb-4">The Process</h2>
-              <h3 className="text-4xl md:text-5xl font-display font-bold mb-8">How we turn visions into reality.</h3>
-              
-              <div className="space-y-8">
+
+              {/* Stat overlay */}
+              <div className="absolute -bottom-6 -right-6 bg-primary rounded-2xl p-7 shadow-2xl">
+                <div className="text-4xl font-heading font-bold text-foreground mb-1">4.9<span className="text-2xl">/5</span></div>
+                <div className="flex gap-0.5 mb-1">{[1,2,3,4,5].map(s => <span key={s} className="text-foreground/80 text-sm">★</span>)}</div>
+                <div className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">Average Rating</div>
+              </div>
+
+              {/* Second floating chip */}
+              <div className="absolute -top-4 -left-4 bg-background border border-border rounded-xl px-5 py-4 shadow-lg">
+                <div className="text-2xl font-heading font-bold">125+</div>
+                <div className="text-xs text-foreground/50 font-semibold uppercase tracking-wider">Projects Done</div>
+              </div>
+            </motion.div>
+
+            {/* Content side */}
+            <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
+              <SectionLabel>About Our Agency</SectionLabel>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] tracking-tight mb-6">
+                Social marketing &amp; <em className="not-italic border-b-4 border-primary">advertising.</em>
+              </h2>
+              <p className="text-foreground/60 text-lg leading-relaxed mb-10">
+                We provide digital experience services to start up and small businesses. We help our clients succeed by creating brand identities, digital experiences, and print materials. Install any demo, plugin or template in a matter of seconds.
+              </p>
+
+              <button
+                onClick={() => scrollTo('services')}
+                data-testid="btn-more-about"
+                className="group flex items-center gap-2.5 bg-primary text-foreground px-7 py-4 text-sm font-bold rounded-full hover:bg-foreground hover:text-background transition-all duration-300 mb-14"
+              >
+                More About Us
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </button>
+
+              <div className="grid grid-cols-3 gap-4">
                 {[
-                  { title: "Research & Strategy", desc: "We dive deep into your industry to uncover insights and build a robust foundation." },
-                  { title: "Ideation & Design", desc: "Crafting visually stunning aesthetics and user experiences that resonate with your audience." },
-                  { title: "Development & Launch", desc: "Bringing the design to life with clean code, seamless performance, and scalable architecture." }
-                ].map((item, i) => (
-                  <div key={i} className="flex gap-6">
-                    <div className="shrink-0 w-12 h-12 rounded-none bg-foreground text-background flex items-center justify-center font-display font-bold text-xl">
-                      {i + 1}
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-bold mb-2">{item.title}</h4>
-                      <p className="text-muted-foreground">{item.desc}</p>
-                    </div>
+                  { label: 'Research', desc: 'Focused on understanding your business requirements, users and problems' },
+                  { label: 'Ideation & design', desc: 'In this stage we work closely to come up with lots of solutions & finalize design' },
+                  { label: 'Development', desc: 'I develop your product in Webflow and help you with maintaining it.' },
+                ].map((step, i) => (
+                  <div key={i} className="p-4 rounded-xl border border-border/60 bg-card hover:border-primary/40 transition-colors">
+                    <div className="w-8 h-8 rounded-full border-2 border-primary/30 flex items-center justify-center text-xs font-bold text-primary mb-3">0{i+1}</div>
+                    <div className="text-sm font-bold mb-2">{step.label}</div>
+                    <div className="text-xs text-foreground/50 leading-relaxed">{step.desc}</div>
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* SERVICES (Accordion style) */}
-        <section id="services" className="bg-foreground text-background py-24">
-          <div className="container mx-auto px-6">
-            <div className="max-w-3xl mb-16">
-              <h2 className="text-sm font-bold text-primary tracking-widest uppercase mb-4">Our Expertise</h2>
-              <h3 className="text-4xl md:text-6xl font-display font-bold">Services designed to elevate your brand.</h3>
-            </div>
+        {/* ═══════════════════════ SERVICES ═══════════════════════ */}
+        <section id="services" className="bg-[#0e0e0e] text-white py-28 relative overflow-hidden">
+          {/* Ambient glow */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/8 rounded-full blur-[120px] pointer-events-none" />
 
-            <Accordion type="single" collapsible className="w-full border-t border-border/20">
-              {[
-                { title: "Digital Marketing", content: "Comprehensive strategies including SEO, SEM, and performance marketing to drive targeted traffic." },
-                { title: "Brand Identity", content: "Logo design, visual systems, and brand guidelines that communicate your unique value proposition." },
-                { title: "Web Design & UI/UX", content: "High-converting, accessible, and stunning digital interfaces tailored to your users' needs." },
-                { title: "Content Creation", content: "Engaging copywriting, photography, and video production to tell your story effectively." },
-                { title: "Web Development", content: "Robust, scalable, and secure modern web applications built on cutting-edge technologies." }
-              ].map((service, i) => (
-                <AccordionItem value={`item-${i}`} key={i} className="border-b border-border/20">
-                  <AccordionTrigger className="text-2xl md:text-4xl font-display hover:text-primary transition-colors py-8 data-[state=open]:text-primary" data-testid={`accordion-${i}`}>
-                    <span className="text-primary text-lg font-mono mr-6">0{i + 1}</span> {service.title}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground text-lg md:text-xl pb-8 pl-12 md:pl-20 max-w-3xl">
-                    {service.content}
-                    <div className="mt-6">
-                      <Button variant="link" className="text-primary p-0 hover:text-white h-auto text-lg" data-testid={`btn-service-${i}`}>
-                        Learn More <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-
-        {/* PORTFOLIO / CASE STUDIES */}
-        <section id="work" className="py-24 container mx-auto px-6">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-            <div>
-              <h2 className="text-sm font-bold text-primary tracking-widest uppercase mb-4">Selected Work</h2>
-              <h3 className="text-4xl md:text-5xl font-display font-bold">Our recent projects.</h3>
-            </div>
-            <Button variant="outline" className="border-foreground text-foreground hover:bg-foreground hover:text-background rounded-none">
-              View All Projects
-            </Button>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              { img: portfolio1, title: "Lumina E-Commerce", cat: "Web Design & Dev" },
-              { img: portfolio2, title: "FitPulse App", cat: "UI/UX Design" },
-              { img: portfolio3, title: "Nexus Campaign", cat: "Digital Marketing" }
-            ].map((work, i) => (
-              <motion.div 
-                key={i} 
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group cursor-pointer"
+          <div className="max-w-7xl mx-auto px-6 relative z-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-20">
+              <div>
+                <SectionLabel>Services</SectionLabel>
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] tracking-tight">
+                  Growing sales through<br />
+                  <em className="not-italic text-foreground/50">exceptional</em> <span className="relative">services
+                    <span className="absolute -bottom-1 left-0 right-0 h-1 bg-primary rounded-full" />
+                  </span>
+                </h2>
+              </div>
+              <button
+                onClick={() => scrollTo('work')}
+                data-testid="btn-all-services"
+                className="group shrink-0 flex items-center gap-2 border border-white/20 text-white/70 hover:border-primary hover:text-primary px-6 py-3 rounded-full text-sm font-semibold transition-all"
               >
-                <div className="overflow-hidden relative aspect-[4/3] mb-6">
-                  <img src={work.img} alt={work.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
-                  <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                    <div className="bg-foreground text-background w-16 h-16 rounded-full flex items-center justify-center transform scale-50 group-hover:scale-100 transition-transform duration-300">
-                      <ArrowRight />
+                All Services <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-white/8">
+              {services.map((s, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }} transition={{ delay: i * 0.06 }}
+                  className={`group flex items-center justify-between gap-6 py-7 cursor-pointer transition-all duration-300 ${activeService === i ? 'text-primary' : 'text-white/80 hover:text-white'}`}
+                  onClick={() => setActiveService(activeService === i ? null : i)}
+                  data-testid={`service-row-${i}`}
+                >
+                  <div className="flex items-center gap-5 min-w-0">
+                    <span className="text-[11px] font-bold text-primary/60 tracking-widest shrink-0">{s.no}</span>
+                    <div className="w-10 h-10 rounded-xl bg-white/5 group-hover:bg-primary/15 transition-colors flex items-center justify-center shrink-0">
+                      <s.icon size={18} className="text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xl md:text-2xl font-heading font-bold tracking-tight truncate">{s.title}</h3>
+                      <AnimatePresence>
+                        {activeService === i && (
+                          <motion.p
+                            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+                            className="text-sm text-white/50 mt-2 leading-relaxed"
+                          >
+                            {s.desc}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                  <div className="shrink-0 w-10 h-10 rounded-full border border-white/15 group-hover:border-primary group-hover:bg-primary/10 flex items-center justify-center transition-all">
+                    <ArrowUpRight size={16} className="text-white/40 group-hover:text-primary transition-colors" />
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════ WORK ═══════════════════════ */}
+        <section id="work" className="py-28 max-w-7xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+            <div>
+              <SectionLabel>Selected Work</SectionLabel>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] tracking-tight">
+                Our exclusive <br /><em className="not-italic">Case studies</em>
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              <button data-testid="btn-prev-work" className="w-11 h-11 rounded-full border border-border hover:border-foreground flex items-center justify-center transition-colors">
+                <ArrowRight size={16} className="rotate-180" />
+              </button>
+              <button data-testid="btn-next-work" className="w-11 h-11 rounded-full border border-border hover:border-foreground flex items-center justify-center transition-colors">
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {works.map((w, i) => (
+              <motion.article
+                key={i}
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.1, duration: 0.6 }}
+                className="group cursor-pointer"
+                data-testid={`work-card-${i}`}
+              >
+                <div className="relative overflow-hidden rounded-2xl aspect-[3/4] mb-5 bg-muted">
+                  <img src={w.img} alt={w.title} className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" loading="lazy" />
+                  <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/15 transition-all duration-300" />
+                  <div className="absolute bottom-0 left-0 right-0 p-6 translate-y-full group-hover:translate-y-0 transition-transform duration-400 ease-out">
+                    <span className="inline-flex items-center gap-2 bg-primary text-foreground text-xs font-bold px-4 py-2 rounded-full">
+                      View Case Study <ArrowUpRight size={12} />
+                    </span>
+                  </div>
+                </div>
+                <div className="text-[11px] font-bold tracking-[0.15em] uppercase text-foreground/40 mb-2">{w.cat}</div>
+                <h3 className="text-lg font-heading font-bold leading-snug group-hover:text-primary transition-colors">{w.title}</h3>
+              </motion.article>
+            ))}
+          </div>
+
+          <div className="mt-12 flex justify-center">
+            <button data-testid="btn-all-work" className="group flex items-center gap-2.5 border border-border text-foreground px-8 py-4 text-sm font-bold rounded-full hover:bg-foreground hover:text-background transition-all duration-300">
+              View All Projects
+              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+          </div>
+        </section>
+
+        {/* ═══════════════════════ STATS STRIP ═══════════════════════ */}
+        <div className="bg-primary py-16">
+          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-foreground/20">
+            {[
+              { val: 95, suffix: '%', label: 'Client Satisfaction' },
+              { val: 125, suffix: '+', label: 'Projects Completed' },
+              { val: 24, suffix: '+', label: 'Countries Served' },
+              { val: 10, suffix: 'Y', label: 'Years of Experience' },
+            ].map((s, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}>
+                <div className="text-5xl md:text-6xl font-heading font-bold tracking-tight mb-2">
+                  <AnimatedNumber value={s.val} suffix={s.suffix} />
+                </div>
+                <p className="text-[11px] font-bold tracking-widest uppercase text-foreground/70">{s.label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* ═══════════════════════ TEAM ═══════════════════════ */}
+        <section id="team" className="py-28 max-w-7xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+            <div>
+              <SectionLabel>Team Member</SectionLabel>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] tracking-tight">
+                Meet the<br />
+                talented <em className="not-italic border-b-4 border-primary">team</em>
+              </h2>
+            </div>
+            <button data-testid="btn-all-team" className="group shrink-0 flex items-center gap-2 border border-border hover:border-foreground px-6 py-3 rounded-full text-sm font-semibold transition-all">
+              All Team Members <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-6">
+            {team.map((member, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                className="group"
+                data-testid={`team-card-${i}`}
+              >
+                <div className="relative overflow-hidden rounded-2xl aspect-[3/4] mb-5 bg-muted">
+                  <img src={member.img} alt={member.name} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105" loading="lazy" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-0 left-0 right-0 p-5 translate-y-2 opacity-0 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                    <div className="flex gap-2">
+                      {[Linkedin, Twitter].map((Icon, j) => (
+                        <a key={j} href="#" className="w-8 h-8 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-primary transition-colors">
+                          <Icon size={13} className="text-white" />
+                        </a>
+                      ))}
                     </div>
                   </div>
                 </div>
-                <h4 className="text-2xl font-bold mb-2 group-hover:text-primary transition-colors">{work.title}</h4>
-                <p className="text-muted-foreground uppercase tracking-wider text-sm">{work.cat}</p>
+                <div className="text-sm font-semibold">{member.name}</div>
+                <div className="text-sm text-foreground/50">{member.role}</div>
+                <div className="flex gap-2 mt-3">
+                  {[Facebook, Twitter, Linkedin].map((Icon, j) => (
+                    <a key={j} href="#" className="text-foreground/30 hover:text-primary transition-colors">
+                      <Icon size={14} />
+                    </a>
+                  ))}
+                </div>
               </motion.div>
             ))}
           </div>
         </section>
 
-        {/* STATS */}
-        <section className="bg-primary text-foreground py-20">
-          <div className="container mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12 text-center divide-x divide-foreground/20">
-            <div>
-              <div className="text-5xl md:text-7xl font-display font-bold mb-2">95<span className="text-3xl">%</span></div>
-              <p className="font-medium uppercase tracking-widest text-sm">Client Satisfaction</p>
-            </div>
-            <div>
-              <div className="text-5xl md:text-7xl font-display font-bold mb-2">125<span className="text-3xl">+</span></div>
-              <p className="font-medium uppercase tracking-widest text-sm">Projects Done</p>
-            </div>
-            <div>
-              <div className="text-5xl md:text-7xl font-display font-bold mb-2">24<span className="text-3xl">+</span></div>
-              <p className="font-medium uppercase tracking-widest text-sm">Countries Served</p>
-            </div>
-            <div>
-              <div className="text-5xl md:text-7xl font-display font-bold mb-2">10<span className="text-3xl">Y</span></div>
-              <p className="font-medium uppercase tracking-widest text-sm">Years Experience</p>
-            </div>
-          </div>
-        </section>
-
-        {/* TEAM */}
-        <section id="team" className="py-24 container mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-sm font-bold text-primary tracking-widest uppercase mb-4">The Minds Behind Agntix</h2>
-            <h3 className="text-4xl md:text-5xl font-display font-bold">Meet our creative experts.</h3>
-          </div>
-
-          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { img: team1, name: "Sarah Jenkins", role: "Creative Director" },
-              { img: team2, name: "Marcus Chen", role: "Lead Developer" },
-              { img: team3, name: "Elena Rodriguez", role: "UI/UX Designer" },
-              { img: team4, name: "David Kim", role: "Marketing Strategist" }
-            ].map((member, i) => (
-              <div key={i} className="group">
-                <div className="aspect-square mb-6 overflow-hidden bg-muted relative">
-                  <img src={member.img} alt={member.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" loading="lazy" />
-                  <div className="absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300 flex justify-center gap-4">
-                    <Linkedin className="text-white hover:text-primary cursor-pointer w-5 h-5" />
-                    <SiX className="text-white hover:text-primary cursor-pointer w-5 h-5" />
-                  </div>
-                </div>
-                <h4 className="text-xl font-bold">{member.name}</h4>
-                <p className="text-muted-foreground">{member.role}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* BLOG / INSIGHTS */}
-        <section className="bg-muted py-24">
-          <div className="container mx-auto px-6">
-             <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+        {/* ═══════════════════════ BLOG ═══════════════════════ */}
+        <section id="blog" className="bg-muted/60 py-28">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
               <div>
-                <h2 className="text-sm font-bold text-primary tracking-widest uppercase mb-4">Insights</h2>
-                <h3 className="text-4xl md:text-5xl font-display font-bold">Latest from the blog.</h3>
+                <SectionLabel>Insights</SectionLabel>
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] tracking-tight">
+                  The latest<br />industry trends
+                </h2>
               </div>
-              <Button variant="link" className="text-foreground p-0 hover:text-primary h-auto text-lg">
-                Read All Articles <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+              <button data-testid="btn-all-posts" className="group shrink-0 flex items-center gap-2 border border-border bg-background hover:border-foreground px-6 py-3 rounded-full text-sm font-semibold transition-all">
+                Read All Posts <ArrowUpRight className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-12">
-              <div className="group cursor-pointer">
-                <div className="aspect-[16/9] overflow-hidden mb-6">
-                  <img src={blogImg1} alt="Future of Web Design" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
-                </div>
-                <div className="flex gap-4 text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">
-                  <span>Design</span>
-                  <span>•</span>
-                  <span>Oct 12, 2023</span>
-                </div>
-                <h4 className="text-3xl font-display font-bold mb-4 group-hover:text-primary transition-colors">The Future of Web Design: What to Expect in 2024</h4>
-                <p className="text-muted-foreground line-clamp-2">Explore the upcoming trends that will shape the digital landscape and how to implement them in your next project.</p>
-              </div>
-
-              <div className="flex flex-col gap-8 justify-between">
-                {[
-                  { title: "Mastering SEO: A Complete Guide for Modern Brands", cat: "Marketing", date: "Sep 28, 2023" },
-                  { title: "Why Typography Matters More Than Ever", cat: "Branding", date: "Sep 15, 2023" },
-                  { title: "Building High-Converting Landing Pages", cat: "Development", date: "Aug 30, 2023" }
-                ].map((post, i) => (
-                  <div key={i} className="group cursor-pointer border-b border-border pb-8 last:border-0 last:pb-0">
-                    <div className="flex gap-4 text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">
-                      <span>{post.cat}</span>
-                      <span>•</span>
-                      <span>{post.date}</span>
-                    </div>
-                    <h4 className="text-xl md:text-2xl font-display font-bold group-hover:text-primary transition-colors">{post.title}</h4>
+            <div className="divide-y divide-border/60">
+              {posts.map((post, i) => (
+                <motion.article
+                  key={i}
+                  initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+                  className="group flex flex-col md:flex-row md:items-center gap-6 py-10 cursor-pointer"
+                  data-testid={`blog-post-${i}`}
+                >
+                  <div className="shrink-0 md:w-48 text-sm text-foreground/50">
+                    <div className="font-semibold text-foreground/70 mb-0.5">{post.author}</div>
+                    <div>{post.date}</div>
+                    <span className="inline-block mt-2 bg-primary/15 text-foreground/70 text-xs font-bold px-3 py-1 rounded-full">{post.cat}</span>
                   </div>
+
+                  <h3 className="flex-1 text-2xl md:text-3xl font-heading font-bold leading-snug group-hover:text-primary transition-colors">
+                    {post.title}
+                  </h3>
+
+                  {post.img && (
+                    <div className="shrink-0 w-full md:w-44 h-28 rounded-xl overflow-hidden bg-muted">
+                      <img src={post.img} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                    </div>
+                  )}
+                  {!post.img && (
+                    <div className="shrink-0 w-10 h-10 rounded-full border border-border group-hover:border-primary group-hover:bg-primary flex items-center justify-center transition-all">
+                      <ArrowUpRight size={16} className="group-hover:text-foreground" />
+                    </div>
+                  )}
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════ CTA BAND ═══════════════════════ */}
+        <section className="bg-[#0e0e0e] py-20 overflow-hidden relative">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(193,255,114,0.07),transparent_70%)]" />
+          <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+              <p className="text-xs font-bold tracking-[0.2em] uppercase text-white/40 mb-4">Call For Joining</p>
+              <h2 className="text-5xl md:text-7xl font-heading font-bold text-white leading-[1.0] tracking-tight mb-8">
+                Let's build something<br />
+                <span className="text-primary">extraordinary.</span>
+              </h2>
+              <p className="text-white/50 text-lg max-w-xl mx-auto mb-10">Ready to take your brand to the next level? We'd love to hear from you.</p>
+              <button
+                onClick={() => scrollTo('contact')}
+                data-testid="btn-cta-band"
+                className="group inline-flex items-center gap-3 bg-primary text-foreground px-9 py-5 text-base font-bold rounded-full hover:bg-white transition-all duration-300"
+              >
+                Start a Project
+                <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </button>
+            </motion.div>
+          </div>
+        </section>
+      </main>
+
+      {/* ═══════════════════════ FOOTER ═══════════════════════ */}
+      <footer id="contact" className="bg-[#0a0a0a] text-white pt-20 pb-8">
+        <div className="max-w-7xl mx-auto px-6">
+          {/* Top grid */}
+          <div className="grid md:grid-cols-4 gap-12 pb-16 border-b border-white/8">
+            {/* Brand column */}
+            <div className="md:col-span-1">
+              <div className="flex items-center gap-1.5 mb-5">
+                <span className="text-xl font-heading font-bold">Agntix</span>
+                <span className="w-2 h-2 rounded-full bg-primary" />
+              </div>
+              <p className="text-white/50 text-sm leading-relaxed mb-6">
+                We are committed to helping you succeed, and we will work with you every step of the way.
+              </p>
+              <div className="flex gap-3">
+                {[Facebook, Twitter, Linkedin, Instagram].map((Icon, i) => (
+                  <a key={i} href="#" className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center hover:border-primary hover:text-primary transition-colors text-white/50">
+                    <Icon size={14} />
+                  </a>
                 ))}
               </div>
             </div>
-          </div>
-        </section>
 
-      </main>
-
-      {/* FOOTER */}
-      <footer id="contact" className="bg-foreground text-background pt-24 pb-8 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-        
-        <div className="container mx-auto px-6 relative z-10">
-          <div className="grid md:grid-cols-2 gap-16 mb-24 border-b border-background/20 pb-24">
+            {/* Service col */}
             <div>
-              <h2 className="text-5xl md:text-7xl font-display font-bold mb-8">Ready to start a <br/>project?</h2>
-              <p className="text-xl text-muted-foreground mb-12 max-w-md">Join our newsletter to stay up to date on features and releases.</p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 max-w-md">
-                <Input type="email" placeholder="Enter your email" className="bg-background/10 border-background/20 text-background placeholder:text-background/50 h-14 rounded-none focus-visible:ring-primary" />
-                <Button className="h-14 px-8 rounded-none bg-primary text-foreground hover:bg-primary/90 font-bold" data-testid="btn-subscribe">Subscribe</Button>
-              </div>
+              <h4 className="text-xs font-bold tracking-widest uppercase text-white/40 mb-5">Service</h4>
+              <ul className="space-y-3 text-sm text-white/60">
+                {['UI/UX Design', 'Web Design', 'Branding', 'Webflow', 'Development'].map(l => (
+                  <li key={l}><a href="#" className="hover:text-primary transition-colors">{l}</a></li>
+                ))}
+              </ul>
             </div>
 
-            <div className="grid grid-cols-2 gap-8 md:justify-self-end">
-              <div>
-                <h4 className="text-lg font-bold mb-6 text-primary">Company</h4>
-                <ul className="space-y-4">
-                  <li><button onClick={() => scrollTo('about')} className="hover:text-primary transition-colors">About Us</button></li>
-                  <li><button onClick={() => scrollTo('work')} className="hover:text-primary transition-colors">Our Work</button></li>
-                  <li><button onClick={() => scrollTo('team')} className="hover:text-primary transition-colors">Team</button></li>
-                  <li><button className="hover:text-primary transition-colors">Careers</button></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="text-lg font-bold mb-6 text-primary">Services</h4>
-                <ul className="space-y-4">
-                  <li><button className="hover:text-primary transition-colors">Digital Marketing</button></li>
-                  <li><button className="hover:text-primary transition-colors">Branding</button></li>
-                  <li><button className="hover:text-primary transition-colors">Web Design</button></li>
-                  <li><button className="hover:text-primary transition-colors">Development</button></li>
-                </ul>
-              </div>
+            {/* Company col */}
+            <div>
+              <h4 className="text-xs font-bold tracking-widest uppercase text-white/40 mb-5">Company</h4>
+              <ul className="space-y-3 text-sm text-white/60">
+                {['Home', 'Agency', 'Achievement', 'Webflow', 'Contact Us'].map(l => (
+                  <li key={l}><a href="#" className="hover:text-primary transition-colors">{l}</a></li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Newsletter col */}
+            <div>
+              <h4 className="text-xs font-bold tracking-widest uppercase text-white/40 mb-5">Newsletter</h4>
+              <p className="text-sm text-white/50 mb-5 leading-relaxed">Subscribe to our newsletter to get the latest news and updates.</p>
+              <form onSubmit={e => e.preventDefault()} className="flex gap-2">
+                <div className="flex-1 flex items-center gap-2 bg-white/6 border border-white/12 rounded-full px-4 py-2.5">
+                  <Mail size={14} className="text-white/40 shrink-0" />
+                  <input
+                    type="email"
+                    placeholder="Enter your email"
+                    data-testid="input-email"
+                    className="bg-transparent text-sm text-white placeholder:text-white/30 outline-none flex-1 min-w-0"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  data-testid="btn-subscribe"
+                  className="w-10 h-10 bg-primary rounded-full flex items-center justify-center hover:bg-white transition-colors shrink-0"
+                >
+                  <MoveRight size={16} className="text-foreground" />
+                </button>
+              </form>
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="text-3xl font-display font-bold">Agntix<span className="text-primary">.</span></div>
-            
-            <div className="flex gap-6">
-              <a href="#" className="text-background/60 hover:text-primary transition-colors"><SiFacebook size={20} /></a>
-              <a href="#" className="text-background/60 hover:text-primary transition-colors"><SiX size={20} /></a>
-              <a href="#" className="text-background/60 hover:text-primary transition-colors"><Linkedin size={20} /></a>
-              <a href="#" className="text-background/60 hover:text-primary transition-colors"><SiInstagram size={20} /></a>
+          {/* Bottom bar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-8 text-sm text-white/30">
+            <p>© 2025 Agntix. All Rights Reserved.</p>
+            <div className="flex items-center gap-2">
+              <Mail size={13} />
+              <a href="mailto:agntix@gmail.com" className="hover:text-primary transition-colors">agntix@gmail.com</a>
             </div>
-
-            <p className="text-background/60 text-sm">© {new Date().getFullYear()} Agntix. All rights reserved.</p>
+            <div className="flex gap-6 text-xs">
+              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms and Conditions</a>
+            </div>
           </div>
         </div>
       </footer>
